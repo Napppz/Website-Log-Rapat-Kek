@@ -46,5 +46,12 @@ next-env.d.ts
 skills/
 node_modules/
 skills-lock.json
-
 scratch/
+.neon
+CLAUDE.md
+data/
+design-system/
+scripts/
+docs/RINGKASAN_PROYEK_DAN_PEDOMAN_PKL.md
+docs/PROPOSAL_PKL_Log_Book_Kegiatan.md
+docs/logo_ubsi.png
