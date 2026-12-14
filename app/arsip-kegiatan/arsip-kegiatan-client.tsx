@@ -779,7 +779,7 @@ export function SemuaRapatClient({
               ? `Log Book Kegiatan — ${effectiveLockedTeamName?.startsWith('Tim ') ? effectiveLockedTeamName : `Tim ${effectiveLockedTeamName || effectiveLockedTeamCode}`}`
               : lockedBiroCode
                 ? `Log Book Kegiatan — ${currentUserBiroName || `Biro ${lockedBiroCode}`}`
-                : 'Log Book Kegiatan & Aktivitas — Biro 3 (IKK)'}
+                : 'Log Book Kegiatan & Aktivitas Biro 3 (IKK)'}
           </h1>
           <p className="text-[13px] text-slate-500 mt-0.5 max-w-2xl leading-relaxed">
             {effectiveLockedTeamCode

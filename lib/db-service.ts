@@ -500,6 +500,21 @@ export async function syncAutoCompletedMeetings(): Promise<number> {
     const idsToKeepInProgress = new Set<string>();
     const ancestorActionItemIdsToComplete = new Set<string>();
 
+    const getLatestLeafCompletedMs = (leafIds: string[]): number => {
+      let maxMs = 0;
+      for (const lId of leafIds) {
+        const leaf = meetingMap.get(lId);
+        if (!leaf) continue;
+        for (const ai of leaf.actionItems) {
+          if (ai.status === 'COMPLETED') {
+            const ms = new Date(ai.completedAt ?? ai.updatedAt ?? ai.createdAt).getTime();
+            if (ms > maxMs) maxMs = ms;
+          }
+        }
+      }
+      return maxMs;
+    };
+
     for (const m of allMeetings) {
       const descendants = getDescendants(m.id);
 
@@ -513,7 +528,18 @@ export async function syncAutoCompletedMeetings(): Promise<number> {
             return leaf ? isLeafFinished(leaf) : false;
           });
 
-        if (allLeavesFinished) {
+        // Cek apakah ada tindak lanjut baru pada kegiatan ini yang ditambahkan SETELAH kegiatan terakhir selesai
+        const latestLeafCompletedMs = allLeavesFinished ? getLatestLeafCompletedMs(leafIds) : 0;
+        const hasNewerUnfinishedOnAncestor =
+          allLeavesFinished &&
+          latestLeafCompletedMs > 0 &&
+          m.actionItems.some(
+            (ai) =>
+              ai.status !== 'COMPLETED' &&
+              new Date(ai.createdAt).getTime() > latestLeafCompletedMs
+          );
+
+        if (allLeavesFinished && !hasNewerUnfinishedOnAncestor) {
           // Kegiatan terakhir (misal Kegiatan ke-7) sudah selesai -> seluruh kegiatan sebelumnya ikut Selesai
           if (m.status !== 'FINAL' || m.progressStatus !== 'Selesai') {
             idsToComplete.add(m.id);
@@ -524,7 +550,7 @@ export async function syncAutoCompletedMeetings(): Promise<number> {
             }
           }
         } else {
-          // Masih ada kegiatan berikutnya yang belum selesai -> jangan buat Selesai dulu (tetap Dalam Proses)
+          // Masih ada kegiatan berikutnya yang belum selesai, atau ada tindakan baru di kegiatan ini -> tetap Dalam Proses
           if (m.status === 'FINAL' || m.status === 'APPROVED' || m.progressStatus === 'Selesai') {
             idsToKeepInProgress.add(m.id);
           }

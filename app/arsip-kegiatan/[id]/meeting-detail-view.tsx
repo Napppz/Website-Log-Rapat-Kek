@@ -1251,6 +1251,81 @@ export function MeetingDetailView({
 
 
 
+        {/* Banner Kontekstual: Alasan Status Otomatis (Menunggu Kegiatan Lanjutan / Selesai oleh PIC lain) */}
+        {(() => {
+          const unfinishedFollowUps = ((meeting.followUpMeetings || []) as Array<{
+            id: string;
+            meetingNumber: string;
+            title: string;
+            status: string;
+            progressStatus?: string | null;
+          }>).filter(
+            (fm) =>
+              fm.status !== 'FINAL' &&
+              normalizeProgressStatus(fm.progressStatus || mapStatusToProgress(fm.status)) !== 'Selesai'
+          );
+
+          if (unfinishedFollowUps.length > 0) {
+            return (
+              <div className="mt-4 p-3.5 rounded-xl bg-sky-50/90 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-sky-900">
+                <div className="flex items-start gap-2.5">
+                  <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="font-bold text-sky-950">
+                      Status Dalam Proses — Menunggu Kegiatan Lanjutan Selesai
+                    </p>
+                    <p className="text-sky-800/90 text-[11.5px] leading-relaxed">
+                      Kegiatan ini memiliki kegiatan lanjutan yang masih berjalan. Status akan otomatis berubah menjadi <strong>Selesai</strong> secara bersamaan setelah kegiatan lanjutan terakhir diselesaikan.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {unfinishedFollowUps.map((fm) => (
+                    <Link
+                      key={fm.id}
+                      href={`/arsip-kegiatan/${fm.id}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-sky-100/70 text-sky-900 border border-sky-200 font-semibold text-[11.5px] transition-colors shadow-2xs"
+                    >
+                      <Link2 className="w-3 h-3 text-sky-600" />
+                      <span className="font-mono">{fm.meetingNumber}</span>
+                      <ExternalLink className="w-3 h-3 text-sky-500" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          }
+
+          if (
+            currentProgress === 'Selesai' &&
+            completedActionCount > 0 &&
+            completedActionCount < totalActionCount
+          ) {
+            const completedPics = Array.from(
+              new Set(
+                actionItemList
+                  .filter((a: any) => a.status === 'COMPLETED')
+                  .map((a: any) => a.picUser?.name || a.picTeam?.name || 'PIC pelaksana')
+              )
+            );
+            return (
+              <div className="mt-4 p-3.5 rounded-xl bg-emerald-50/85 border border-emerald-200 flex items-start gap-2.5 text-xs text-emerald-900">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="font-bold text-emerald-950">
+                    Kegiatan Otomatis Selesai ({completedActionCount}/{totalActionCount} PIC Tuntas)
+                  </p>
+                  <p className="text-emerald-800/90 text-[11.5px] leading-relaxed">
+                    Diselesaikan oleh <strong>{completedPics.join(', ')}</strong>. Jika ada tindakan baru yang ditambahkan sesudahnya atau kegiatan lanjutan baru, status kegiatan akan otomatis kembali menjadi <strong>Dalam Proses</strong>.
+                  </p>
+                </div>
+              </div>
+            );
+          }
+
+          return null;
+        })()}
+
         {/* Banner Khusus: Surat Ditunda / Tunda Kegiatan */}
         {(categoryData.category === 'SURAT_DITUNDA' || categoryData.category === 'TUNDA_RAPAT') && (
           <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300/80 rounded-xl p-4 text-amber-950 shadow-xs flex items-start gap-3.5">
@@ -1592,7 +1667,7 @@ export function MeetingDetailView({
           <div className="space-y-4">
             <ActionItemList
               meetingId={meeting.id}
-              currentMeeting={meeting}
+              currentMeeting={{ ...meeting, status, progressStatus }}
               initialItems={meeting.actionItems || []}
               availableBiros={availableBiros}
               availableUsers={availableUsers}

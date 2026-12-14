@@ -310,7 +310,7 @@ export function ActionItemList({
             </div>
           </div>
 
-          {canCreateItem && (
+          {canCreateItem && items.length > 0 && (
             <button
               type="button"
               onClick={() => {
@@ -444,7 +444,7 @@ export function ActionItemList({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#31889C] hover:bg-[#266F80] text-white font-semibold text-[13px] shadow-sm transition-all cursor-pointer mt-2"
               >
                 <Plus className="w-4 h-4" />
-                <span>Buat Tindak Lanjut Pertama</span>
+                <span>Tambah Tindak Lanjut</span>
               </button>
             )}
           </div>
@@ -494,6 +494,17 @@ export function ActionItemList({
                       ) : (
                         <ActionItemStatusBadge status={item.status} />
                       )}
+                      {item.status !== 'COMPLETED' &&
+                        (currentMeeting?.status === 'FINAL' ||
+                          currentMeeting?.progressStatus === 'Selesai') && (
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            title="Kegiatan sudah diselesaikan oleh PIC lain"
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Kegiatan sudah selesai oleh PIC lain</span>
+                          </span>
+                        )}
                     </div>
                     <h4 className="text-[15px] font-bold text-slate-900 pt-1 leading-snug">
                       {/^https?:\/\//i.test(item.title.trim())
