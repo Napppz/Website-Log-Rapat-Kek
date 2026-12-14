@@ -50,8 +50,6 @@ export const toast = {
   success: (message: string, title?: string, duration = 4000) => {
     if (globalToastListener) {
       globalToastListener('success', message, title || 'Berhasil', duration);
-    } else {
-      console.log('[Toast:success]', message);
     }
   },
   error: (message: string, title?: string, duration = 5000) => {

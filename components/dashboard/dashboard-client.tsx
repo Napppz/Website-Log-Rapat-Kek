@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { WelcomeBanner } from '@/components/dashboard/welcome-banner';
-import { StatsOverview } from '@/components/dashboard/stats-overview';
 import { ActivityTrendChart } from '@/components/dashboard/activity-trend-chart';
 import { BureauDistribution } from '@/components/dashboard/bureau-distribution';
 import { TeamWorkloadGrid } from '@/components/dashboard/team-workload-grid';

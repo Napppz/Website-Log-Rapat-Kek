@@ -55,3 +55,6 @@ scripts/
 docs/RINGKASAN_PROYEK_DAN_PEDOMAN_PKL.md
 docs/PROPOSAL_PKL_Log_Book_Kegiatan.md
 docs/logo_ubsi.png
+
+# runtime user uploads
+public/uploads/
