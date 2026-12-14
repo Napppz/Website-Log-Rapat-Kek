@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { computeActionItemStatus } from '@/lib/validations/action-item';
 import { normalizeProgressStatus, mapStatusToProgress } from '@/lib/meeting-status';
+import { syncAutoStartedMeetings, syncAutoCompletedMeetings } from '@/lib/db-service';
 import {
   ReportQueryInput,
   ReportPeriod,
@@ -818,6 +819,10 @@ export async function getReportSummary(
   params: ReportQueryInput,
   referenceDate: Date = new Date()
 ): Promise<ReportSummaryResult> {
+  // Pastikan status kegiatan di database sinkron sebelum menghitung ringkasan laporan
+  await syncAutoStartedMeetings().catch(() => {});
+  await syncAutoCompletedMeetings().catch(() => {});
+
   const period = resolvePeriodDates(params, referenceDate);
   const biroFilter = params.biro;
   const rawTeamFilter = (params.team || 'ALL').trim().toUpperCase();

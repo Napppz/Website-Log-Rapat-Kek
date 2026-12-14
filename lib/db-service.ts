@@ -399,11 +399,46 @@ export async function syncAutoStartedMeetings(): Promise<number> {
 }
 
 /**
+ * Menentukan apakah sebuah kegiatan dianggap 'Selesai' berdasarkan daftar tindak lanjutnya:
+ * - Minimal ada 1 PIC/tindak lanjut yang berstatus COMPLETED (Selesai).
+ * - Tidak ada tindak lanjut baru yang belum selesai yang dibuat SETELAH waktu penyelesaian terakhir.
+ *
+ * Efek langsungnya:
+ * 1. Jika ada 2 PIC (PIC 1 berhalangan/Belum Dimulai, PIC 2 klik Selesai) -> kegiatan otomatis 'Selesai'.
+ * 2. Jika kegiatan sudah otomatis 'Selesai', lalu ditambahkan tindak lanjut baru -> kegiatan otomatis kembali 'Dalam Proses' sampai tindakan baru itu selesai.
+ */
+export function isMeetingCompletedByActionItems(
+  actionItems: Array<{
+    status: string;
+    createdAt: Date | string;
+    completedAt?: Date | string | null;
+    updatedAt?: Date | string | null;
+  }>
+): boolean {
+  if (!actionItems || actionItems.length === 0) return false;
+  const completedItems = actionItems.filter((ai) => ai.status === 'COMPLETED');
+  if (completedItems.length === 0) return false;
+
+  const latestCompletedMs = Math.max(
+    ...completedItems.map((ai) =>
+      new Date(ai.completedAt ?? ai.updatedAt ?? ai.createdAt).getTime()
+    )
+  );
+
+  const hasNewerUnfinishedItem = actionItems.some(
+    (ai) => ai.status !== 'COMPLETED' && new Date(ai.createdAt).getTime() > latestCompletedMs
+  );
+
+  return !hasNewerUnfinishedItem;
+}
+
+/**
  * Sinkronisasi otomatis status kegiatan & rangkaian kegiatan berkesinambungan (Chain Completion):
  * 1. Jika suatu kegiatan memiliki kegiatan lanjutan (previousMeetingId -> Kegiatan 2, 3, ..., 7) yang belum selesai,
  *    maka kegiatan pendahulunya (Kegiatan 1 s/d 6) tetap berstatus 'Dalam Proses' (REVIEW) dan tidak dibuat Selesai dulu.
- * 2. Ketika kegiatan terakhir pada rangkaian tersebut (misal Kegiatan ke-7) tindak lanjutnya diselesaikan (atau statusnya Selesai),
- *    maka seluruh rangkaian kegiatan dari Kegiatan 1 sampai Kegiatan 7 otomatis berubah menjadi 'Selesai' (FINAL) secara bersamaan.
+ * 2. Ketika kegiatan terakhir pada rangkaian tersebut (misal Kegiatan ke-7) salah satu PIC-nya menyelesaikan tindak lanjut
+ *    (dan tidak ada tindakan baru yang ditambahkan sesudahnya), maka seluruh rangkaian otomatis berubah menjadi 'Selesai' (FINAL).
+ * 3. Jika kegiatan sudah Selesai lalu ditambahkan tindakan baru yang belum selesai, kegiatan otomatis kembali 'Dalam Proses' (REVIEW).
  */
 export async function syncAutoCompletedMeetings(): Promise<number> {
   try {
@@ -415,7 +450,13 @@ export async function syncAutoCompletedMeetings(): Promise<number> {
         progressStatus: true,
         previousMeetingId: true,
         actionItems: {
-          select: { id: true, status: true },
+          select: {
+            id: true,
+            status: true,
+            createdAt: true,
+            completedAt: true,
+            updatedAt: true,
+          },
         },
       },
     });
@@ -450,7 +491,7 @@ export async function syncAutoCompletedMeetings(): Promise<number> {
 
     const isLeafFinished = (m: (typeof allMeetings)[number]): boolean => {
       if (m.actionItems.length > 0) {
-        return m.actionItems.every((ai) => ai.status === 'COMPLETED');
+        return isMeetingCompletedByActionItems(m.actionItems);
       }
       return m.status === 'FINAL' || m.status === 'APPROVED' || m.progressStatus === 'Selesai';
     };
@@ -491,14 +532,14 @@ export async function syncAutoCompletedMeetings(): Promise<number> {
       } else {
         // Kegiatan mandiri atau kegiatan paling akhir (misal Kegiatan ke-7)
         if (m.actionItems.length > 0) {
-          const allCompleted = m.actionItems.every((ai) => ai.status === 'COMPLETED');
-          if (allCompleted) {
+          const isCompletedByItems = isMeetingCompletedByActionItems(m.actionItems);
+          if (isCompletedByItems) {
             if (m.status !== 'FINAL' || m.progressStatus !== 'Selesai') {
               idsToComplete.add(m.id);
             }
           } else {
-            // Masih ada tindak lanjut di kegiatan ini yang belum selesai
-            if (m.status === 'FINAL' || m.progressStatus === 'Selesai') {
+            // Belum ada PIC yang menyelesaikan, atau ada tindakan baru yang ditambahkan sesudah penyelesaian terakhir
+            if (m.status === 'FINAL' || m.status === 'APPROVED' || m.progressStatus === 'Selesai') {
               idsToKeepInProgress.add(m.id);
             }
           }
@@ -670,26 +711,32 @@ export async function getMeetingsFromDb(filters?: {
             (other as any).progressStatus !== 'Selesai'
         );
 
-        const allActionItemsCompleted = totalItems > 0 && completedItems === totalItems;
+        const completedByActionItems = isMeetingCompletedByActionItems(m.actionItems);
         const isSelesai =
           !hasUnfinishedFollowUp &&
-          (allActionItemsCompleted || m.status === 'FINAL' || rawProg === 'Selesai');
+          (totalItems > 0
+            ? completedByActionItems
+            : m.status === 'FINAL' || rawProg === 'Selesai');
 
         const effectiveStatus = isSelesai
           ? ('FINAL' as MeetingStatus)
           : hasUnfinishedFollowUp
             ? ('REVIEW' as MeetingStatus)
-            : (isDateArrived && isBelumDimulai)
+            : (totalItems > 0 && !completedByActionItems && (m.status === 'FINAL' || m.status === 'APPROVED' || rawProg === 'Selesai'))
               ? ('REVIEW' as MeetingStatus)
-              : (m.status as MeetingStatus);
+              : (isDateArrived && isBelumDimulai)
+                ? ('REVIEW' as MeetingStatus)
+                : (m.status as MeetingStatus);
 
         const effectiveProgress = isSelesai
           ? 'Selesai'
           : hasUnfinishedFollowUp
             ? 'Dalam Proses'
-            : (isDateArrived && isBelumDimulai)
+            : (totalItems > 0 && !completedByActionItems && (m.status === 'FINAL' || m.status === 'APPROVED' || rawProg === 'Selesai'))
               ? 'Dalam Proses'
-              : rawProg;
+              : (isDateArrived && isBelumDimulai)
+                ? 'Dalam Proses'
+                : rawProg;
 
         return {
           id: m.id,

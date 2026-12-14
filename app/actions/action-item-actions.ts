@@ -505,6 +505,7 @@ export async function createActionItemAction(input: ActionItemInput) {
       '/',
       '/arsip-kegiatan',
       '/tindak-lanjut',
+      '/laporan',
       `/arsip-kegiatan/${meetingId}`,
       biro.code ? `/biro/${biro.code.toLowerCase()}` : '',
       meeting.primaryBiro?.code
@@ -738,6 +739,7 @@ export async function updateActionItemAction(input: UpdateActionItemInput) {
       '/',
       '/arsip-kegiatan',
       '/tindak-lanjut',
+      '/laporan',
       `/arsip-kegiatan/${meetingId}`,
       biro.code ? `/biro/${biro.code.toLowerCase()}` : '',
       meeting.primaryBiro?.code
@@ -825,6 +827,7 @@ export async function updateActionItemStatusAction(input: UpdateActionItemStatus
       '/',
       '/arsip-kegiatan',
       '/tindak-lanjut',
+      '/laporan',
       `/arsip-kegiatan/${existing.meetingId}`,
       existing.picBiro?.code ? `/biro/${existing.picBiro.code.toLowerCase()}` : '',
     ].filter(Boolean));
@@ -883,10 +886,15 @@ export async function deleteActionItemAction(id: string) {
       where: { id },
     });
 
+    await syncAutoCompletedMeetings().catch((err) =>
+      console.error('Error syncing meeting chain on action item delete:', err)
+    );
+
     safeRevalidate([
       '/',
       '/arsip-kegiatan',
       '/tindak-lanjut',
+      '/laporan',
       `/arsip-kegiatan/${existing.meetingId}`,
       existing.picBiro?.code ? `/biro/${existing.picBiro.code.toLowerCase()}` : '',
     ].filter(Boolean));
@@ -1143,6 +1151,7 @@ export async function addActionItemLogAction(input: AddActionItemLogInput) {
       '/',
       '/arsip-kegiatan',
       '/tindak-lanjut',
+      '/laporan',
       `/arsip-kegiatan/${existing.meetingId}`,
       existing.picBiro?.code ? `/biro/${existing.picBiro.code.toLowerCase()}` : '',
       existing.meeting?.primaryBiro?.code

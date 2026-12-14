@@ -274,6 +274,10 @@ export function MeetingDetailView({
 
   useEffect(() => {
     setMeetingData(meeting);
+    setStatus(meeting.status);
+    setProgressStatus(
+      (meeting as any).progressStatus || mapStatusToProgress(meeting.status)
+    );
   }, [meeting]);
 
   // Document state (Surat Undangan / Bahan Paparan / Berkas Acuan)
