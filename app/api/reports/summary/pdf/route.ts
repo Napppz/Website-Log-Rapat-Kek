@@ -32,6 +32,11 @@ export async function GET(request: NextRequest) {
     const rawParams = {
       period: searchParams.get('period') || 'YEAR',
       biro: searchParams.get('biro') || 'ALL',
+      team: searchParams.get('team') || 'ALL',
+      year: searchParams.get('year') || undefined,
+      month: searchParams.get('month') || undefined,
+      quarter: searchParams.get('quarter') || undefined,
+      semester: searchParams.get('semester') || undefined,
       startDate: searchParams.get('startDate') || undefined,
       endDate: searchParams.get('endDate') || undefined,
     };

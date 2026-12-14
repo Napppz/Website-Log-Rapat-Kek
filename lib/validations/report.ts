@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-export const reportPeriodEnum = z.enum(['WEEK', 'MONTH', 'QUARTER', 'YEAR', 'ALL', 'CUSTOM']);
+export const reportPeriodEnum = z.enum([
+  'WEEK',
+  'MONTH',
+  'QUARTER',
+  'SEMESTER',
+  'YEAR',
+  'ALL',
+  'CUSTOM',
+]);
 export type ReportPeriod = z.infer<typeof reportPeriodEnum>;
 
 export const reportBiroEnum = z.enum([
@@ -21,10 +29,22 @@ function isValidIsoDate(val: string): boolean {
   return !isNaN(d.getTime());
 }
 
+const optionalIntParam = (min: number, max: number) =>
+  z.preprocess((val) => {
+    if (val === undefined || val === null || val === '') return undefined;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : val;
+  }, z.number().int().min(min).max(max).optional());
+
 export const reportQuerySchema = z
   .object({
     period: reportPeriodEnum.default('YEAR'),
     biro: reportBiroEnum.default('ALL'),
+    team: z.string().trim().min(1).default('ALL'),
+    year: optionalIntParam(2020, 2100),
+    month: optionalIntParam(1, 12),
+    quarter: optionalIntParam(1, 4),
+    semester: optionalIntParam(1, 2),
     startDate: z.string().trim().optional(),
     endDate: z.string().trim().optional(),
   })

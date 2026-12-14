@@ -355,6 +355,26 @@ export function Sidebar({
               )}
 
 
+              {/* Laporan (All roles) */}
+              <Link
+                href="/laporan"
+                onClick={handleLinkClick}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2 rounded-lg transition-all font-medium text-[14px]",
+                  pathname.startsWith('/laporan')
+                    ? "bg-[#F0F9FA] text-[#31889C] font-bold border-l-4 border-[#31889C] shadow-xs"
+                    : "text-slate-600 hover:bg-[#F0F9FA] hover:text-[#31889C]"
+                )}
+                title="Laporan Kegiatan & Tindak Lanjut"
+              >
+                <FileText className={cn(
+                  "w-5 h-5 shrink-0",
+                  pathname.startsWith('/laporan') ? "text-[#31889C]" : "text-slate-400"
+                )} />
+                {!collapsed && <span className="truncate">Laporan</span>}
+              </Link>
+
+
               {/* Notifikasi (All roles) */}
               <Link
                 href="/notifikasi"

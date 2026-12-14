@@ -1,15 +1,25 @@
 import React, { Suspense } from 'react';
 import { Metadata } from 'next';
-import { LaporanClient } from './laporan-client';
 import { Loader2 } from 'lucide-react';
+import { getReportSummary } from '@/lib/report/report-service';
+import { LaporanClient } from './laporan-client';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: 'Laporan Berkala Mingguan & Bulanan — Sekretariat Dewan Nasional KEK',
+  title: 'Laporan Kegiatan & Tindak Lanjut — Biro 3 Dewan Nasional KEK',
   description:
-    'Pusat laporan berkala aktivitas kegiatan, ketersediaan catatan kegiatan, dan performa tindak lanjut seluruh Biro Sekretariat Dewan Nasional KEK RI.',
+    'Pusat laporan rekapitulasi aktivitas kegiatan dan tindak lanjut per periode, per tahun, dan per tim kerja Biro 3 Sekretariat Dewan Nasional KEK RI dengan ekspor Excel.',
 };
 
-export default function LaporanPage() {
+export default async function LaporanPage() {
+  const initialReport = await getReportSummary({
+    period: 'YEAR',
+    biro: 'ALL',
+    team: 'ALL',
+  }).catch(() => null);
+
   return (
     <Suspense
       fallback={
@@ -18,7 +28,7 @@ export default function LaporanPage() {
         </div>
       }
     >
-      <LaporanClient />
+      <LaporanClient initialReport={initialReport} />
     </Suspense>
   );
 }

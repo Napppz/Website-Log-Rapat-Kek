@@ -8,7 +8,6 @@ export const revalidate = 0;
 export default async function DashboardPage() {
   const currentUser = await getCurrentUser();
 
-
   const [meetings, stats] = await Promise.all([
     getMeetingsFromDb(),
     getDashboardStats(),

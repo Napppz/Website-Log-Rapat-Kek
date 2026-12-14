@@ -6,14 +6,38 @@ import { generateReportExcel } from '@/lib/report/report-excel-generator';
 
 export const dynamic = 'force-dynamic';
 
-const PERIOD_SLUG_MAP: Record<string, string> = {
-  WEEK: 'Mingguan',
-  MONTH: 'Bulanan',
-  QUARTER: 'Kuartal',
-  YEAR: 'Tahunan-2026',
-  ALL: 'Kumulatif',
-  CUSTOM: 'Kustom',
-};
+const MONTH_SLUGS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+function buildPeriodSlug(summary: Awaited<ReturnType<typeof getReportSummary>>): string {
+  const p = summary.period;
+  switch (p.period) {
+    case 'WEEK':
+      return 'Mingguan';
+    case 'MONTH': {
+      const mSlug = p.month ? MONTH_SLUGS[p.month - 1] || `Bulan-${p.month}` : 'Bulanan';
+      return `Bulanan-${mSlug}-${p.year}`;
+    }
+    case 'QUARTER': {
+      const qRoman = ['I', 'II', 'III', 'IV'][(p.quarter || 1) - 1] || 'I';
+      return `Triwulan-${qRoman}-${p.year}`;
+    }
+    case 'SEMESTER': {
+      const sRoman = p.semester === 2 ? 'II' : 'I';
+      return `Semester-${sRoman}-${p.year}`;
+    }
+    case 'YEAR':
+      return `Tahunan-${p.year}`;
+    case 'ALL':
+      return 'Semua-Periode';
+    case 'CUSTOM':
+      return `Kustom-${p.startDateIso}_sd_${p.endDateIso}`;
+    default:
+      return 'Laporan';
+  }
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -32,6 +56,11 @@ export async function GET(request: NextRequest) {
     const rawParams = {
       period: searchParams.get('period') || 'YEAR',
       biro: searchParams.get('biro') || 'ALL',
+      team: searchParams.get('team') || 'ALL',
+      year: searchParams.get('year') || undefined,
+      month: searchParams.get('month') || undefined,
+      quarter: searchParams.get('quarter') || undefined,
+      semester: searchParams.get('semester') || undefined,
       startDate: searchParams.get('startDate') || undefined,
       endDate: searchParams.get('endDate') || undefined,
     };
@@ -53,9 +82,14 @@ export async function GET(request: NextRequest) {
 
     // 5. Construct sanitized filename
     const todayWibIso = formatWibDateIso(new Date());
-    const periodSlug = PERIOD_SLUG_MAP[summary.period.period] || 'Laporan';
-    const biroSlug = summary.biro !== 'ALL' ? `-${summary.biro}` : '';
-    const rawFilename = `Laporan-Berkala${biroSlug}-${periodSlug}-${todayWibIso}.xlsx`;
+    const periodSlug = buildPeriodSlug(summary);
+    const scopeSlug =
+      summary.team && summary.team !== 'ALL'
+        ? `-Tim-${summary.team}`
+        : summary.biro !== 'ALL'
+        ? `-${summary.biro}`
+        : '-Semua-Tim';
+    const rawFilename = `Laporan-Biro3-${periodSlug}${scopeSlug}-${todayWibIso}.xlsx`;
     const filename = rawFilename.replace(/[^a-zA-Z0-9_.-]/g, '_');
 
     // 6. Return XLSX response
